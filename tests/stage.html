@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>演出畫面展示</title>
+<style>
+@font-face{font-family:Nz;src:url(../src/nz.woff2) format('woff2');font-weight:400 900}
+*{box-sizing:border-box}
+body{margin:0;background:#15131a;color:#e6dcc6;font:15px/1.5 Nz,"Noto Serif TC",serif;display:flex;flex-wrap:wrap;gap:14px;padding:14px}
+#box{position:relative;width:1000px;height:900px;max-width:100%;overflow:hidden;resize:both;background:#0c0b10;flex:none}
+#host{position:absolute;inset:0}
+#ui{flex:1 1 300px;min-width:280px;max-width:560px}
+h2{font-size:15px;margin:14px 0 6px;color:#c9a86a;border-bottom:1px solid #3a3340;padding-bottom:3px}
+h2:first-child{margin-top:0}
+.r{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0}
+button,select,input{font:inherit;font-size:14px;background:#272330;color:inherit;border:1px solid #474052;padding:3px 9px;border-radius:3px;cursor:pointer}
+button:hover{background:#3a3346}button.on{background:#7d3426;border-color:#c0654c}
+#log{font-size:13px;color:#9b93a4;min-height:3em;word-break:break-all}
+body.bare{padding:0;gap:0}body.bare #ui{display:none}body.bare #box{width:100vw;height:100vh;max-width:none;resize:none}
+</style>
+<body>
+<div id="box"><div id="host"></div></div>
+<div id="ui"></div>
+<script src="../src/stage.js"></script>
+<script>
+// ---- 別人會提供的東西，這裡先做假的 ----
+const BGS='bamboo crystal ding dragon gate ice isle jail kun library lotus market palace pass phoenix port stair star sword tavern tavern_n temple throne throne_n thunder tomb tower trib village village_n wood wood_n'.split(' ');
+const ART={scene:Object.fromEntries(BGS.map(k=>[k,'../art/big/'+k+'.webp'])),av:['p0','p1','p2','y0','y1','y2'].map(k=>'../art/av_'+k+'.webp')};
+const IMG={};
+function imgOf(u){if(!IMG[u]){IMG[u]=new Image();IMG[u].src=u}return IMG[u]}
+function avCell(i,st){const y=i>=96,k=y?i-96:i;return{url:ART.av[(y?3:0)+st],x:k%10*192,y:Math.floor(k/10)*192,s:192}}
+// ---- 控制 ----
+const $=s=>document.querySelector(s),q=new URLSearchParams(location.search);
+if(q.has('bare'))document.body.classList.add('bare');
+const FORMS={e:['方陣','圓陣','錐行','雁行','鉤行','玄襄','虎翼','蛇蟠','飛龍','鳥翔'],w:['盾牆','楔形騎陣','空心方陣','長槍林','聖歌行列','砲列']};
+const AT=[...'劍火雷水山音影光'],DE=[...'鐘城鏡空樹鱗誓命'];
+const NAME={劍:'一劍開天',火:'焚野',雷:'萬雷歸一',水:'倒懸天河',山:'壓頂',音:'半闋',影:'長夜',光:'神說有光'};
+const ST=makeStage($('#host'));
+const st={fa:'錐行',fb:'盾牆',bg:'pass',from:'a',at:'劍',de:'鐘',broke:true,push:.6,win:1,mode:'war',k:'雷',tone:'n',sbg:'tomb',nwho:3};
+let w=null,d=null;
+const civ=f=>FORMS.w.includes(f)?'w':'e';
+ST.on=n=>{const l=$('#log');if(l)l.textContent=(n+'　'+l.textContent).slice(0,300)};
+const spec=()=>({a:{n:'大業朝',col:'#b4412f',form:st.fa,size:70,civ:civ(st.fa),ch:{n:'霍三停',av:71,st:2}},b:{n:civ(st.fb)==='w'?'曙光教團':'北荒七部',col:'#3c5f94',form:st.fb,size:75,civ:civ(st.fb),ch:{n:'瑟琳',av:35,st:2}},bg:st.bg||null,seed:123});
+const war=()=>{st.mode='war';return w=ST.war(spec())};
+const need=()=>{if(st.mode!=='war'||!w)war();return w};
+const PPL=[{av:49,st:2,n:'顧不還'},{av:14,st:1,n:'公孫未'},{av:87,st:2,n:'奧德里克'},{av:115,st:2,n:'胡一諾'}];
+let fo=0;
+const scene=()=>{st.mode='scene';w=d=null;ST.scene({bg:st.sbg,who:PPL.slice(0,st.nwho).map((p,i)=>({...p,on:i===fo})),tone:st.tone})};
+const duel=()=>{st.mode='duel';w=null;d=ST.duel({a:PPL[0],b:{av:72,st:2,n:'奧德里克'},bg:st.sbg})};
+const ui=$('#ui');
+const h=t=>{const e=document.createElement('h2');e.textContent=t;ui.append(e)};
+const row=()=>{const e=document.createElement('div');e.className='r';ui.append(e);return e};
+const btn=(r,t,f,key,val)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(key!==undefined){st[key]=val}f&&f();sync()};if(key!==undefined){b.dataset.k=key;b.v=val}r.append(b);return b};
+const sel=(r,t,l,key,f)=>{const s=document.createElement('label'),e=document.createElement('select');for(const o of l){const x=document.createElement('option');x.value=o;x.textContent=o||'（不給）';e.append(x)}e.value=st[key];e.onchange=()=>{st[key]=e.value;f&&f()};s.append(t+' ',e);r.append(s)};
+const sync=()=>document.querySelectorAll('button[data-k]').forEach(b=>b.classList.toggle('on',st[b.dataset.k]===b.v));
+h('畫面大小（右下角也可以直接拉）');{const r=row();for(const[t,a,b]of[['桌機 1000×900',1000,900],['手機 390×270',390,270],['寬 1200×675',1200,675],['直 420×760',420,760]])btn(r,t,()=>{$('#box').style.width=a+'px';$('#box').style.height=b+'px'});btn(r,'連續變大小',async()=>{const x=$('#box');for(let i=0;i<=90;i++){x.style.width=700+300*Math.cos(i/9)+'px';x.style.height=600+300*Math.cos(i/13)+'px';await new Promise(r=>setTimeout(r,30))}})}
+h('兩軍');{let r=row();sel(r,'左',[...FORMS.e,...FORMS.w],'fa',war);sel(r,'右',[...FORMS.e,...FORMS.w],'fb',war);sel(r,'天色',['',...BGS],'bg',war);r=row();btn(r,'進場 array',()=>war().act('array'));btn(r,'接戰 clash',()=>need().act('clash',{push:st.push}));for(const p of[-1,0,.6,1])btn(r,'推 '+p,null,'push',p);r=row();btn(r,'分勝負 turn',()=>need().act('turn',{win:st.win}));for(const[p,t]of[[1,'左勝'],[0,'平手'],[-1,'右勝']])btn(r,t,null,'win',p);btn(r,'打完 end',()=>need().act('end'));btn(r,'跳過 skip',()=>w&&w.skip());
+ btn(r,'十六陣輪流看',async()=>{for(const f of[...FORMS.e,...FORMS.w]){st.fa=f;st.fb=f;await war().act('array');await new Promise(r=>setTimeout(r,900))}})}
+h('大能出手（兩軍、單挑共用）');{let r=row();for(const a of AT)btn(r,a,null,'at',a);r=row();for(const a of DE)btn(r,a,null,'de',a);r=row();btn(r,'左打右',null,'from','a');btn(r,'右打左',null,'from','b');btn(r,'打穿',null,'broke',true);btn(r,'擋下',null,'broke',false);r=row();btn(r,'出手！（兩軍）',()=>need().act('master',{from:st.from,at:st.at,de:st.de,broke:st.broke,name:NAME[st.at]}));btn(r,'出手！（單挑）',()=>{if(st.mode!=='duel'||!d)duel();d.hit({from:st.from,at:st.at,de:st.de,broke:st.broke,name:NAME[st.at]})});btn(r,'整場連著演',async()=>{const W=war();await W.act('array');await W.act('clash',{push:.5});await W.act('master',{from:'a',at:'劍',de:'鐘',broke:true,name:NAME.劍});await W.act('master',{from:'b',at:'光',de:'誓',broke:false,name:NAME.光});await W.act('master',{from:'b',at:'火',de:'城',broke:true,name:NAME.火});await W.act('turn',{win:1});await W.act('end')})}
+h('場景');{let r=row();sel(r,'背景',BGS,'sbg',()=>st.mode==='duel'?duel():scene());sel(r,'色調',['n','dark','blood','cold','gold'],'tone',scene);r=row();for(const n of[1,2,3,4])btn(r,n+' 人',scene,'nwho',n);btn(r,'換下一個人說話',()=>{fo=(fo+1)%(st.nwho+1);ST.focus(fo<st.nwho?fo:-1)});btn(r,'單挑站好',duel)}
+h('渡劫');{const r=row();for(const k of'雷火風心兵空')btn(r,k,()=>{st.mode='trib';w=d=null;ST.trib({av:49,st:2,n:'顧不還',k}).then(()=>ST.on('渡完'))},'k',k)}
+h('末劫');{const r=row(),i=document.createElement('input');i.type='range';i.min=0;i.max=1;i.step=.05;i.value=0;i.oninput=()=>ST.doom(+i.value);r.append(i);btn(r,'全部清掉 clear',()=>{ST.clear();w=d=null;i.value=0})}
+h('掛鉤');{const e=document.createElement('div');e.id='log';ui.append(e)}
+sync();if(!q.has('bare'))scene();
+</script>

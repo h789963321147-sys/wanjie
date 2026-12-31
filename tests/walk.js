@@ -1,0 +1,12 @@
+// 走一遍所有有分岔的東西，抓死路：node tests/walk.js
+const fs=require('fs');process.chdir(__dirname+'/..');let src='',names=new Set();
+for(const f of fs.readdirSync('new').filter(f=>f.endsWith('.js'))){const t=fs.readFileSync('new/'+f,'utf8');try{new Function(t)}catch(e){console.log('還沒寫完',f);continue}src+=t+'\n';for(const m of t.matchAll(/^const ([A-Z_0-9]+)\s*=/gm))names.add(m[1])}
+const X=new Function(src+';return{'+[...names].join(',')+'}')(),bad=[],outs=c=>c.by?[c.ok,c.no].map(o=>({to:o&&o.to||c.to,end:o&&o.end||c.end})):[{to:c.to,end:c.end}];
+for(const f of[...(X.FATE_1||[]),...(X.FATE_2||[])]){const seen=new Set(),ends=new Set();const go=k=>{if(seen.has(k))return;seen.add(k);const n=f.nodes[k];if(!n){bad.push(`${f.id} 沒有這一幕 ${k}`);return}for(const c of n.c)for(const o of outs(c)){if(o.end)ends.add(o.end);else if(o.to)go(o.to);else bad.push(`${f.id}.${k} 「${c.l}」沒有去處`)}if(!n.c.some(c=>!c.if&&!c.not))bad.push(`${f.id}.${k} 每個選項都有條件`)};go('a');for(const k in f.nodes)if(!seen.has(k))bad.push(`${f.id}.${k} 走不到`);console.log(f.id,f.n,Object.keys(f.nodes).length+'幕',[...ends].join(''))}
+const ML=[...(X.MAIN||[]),...(X.MAIN_B||[]),...(X.MAIN_C||[])],MM=Object.fromEntries(ML.map(m=>[m.id,m])),hit=new Set();for(const m of ML){for(const c of m.c)for(const o of outs(c))if(o.to){hit.add(o.to);if(!MM[o.to])bad.push(`${m.id} 接到不存在的 ${o.to}`)}if(!m.c.some(c=>!c.if&&!c.not))bad.push(`${m.id} 每個選項都有條件`)}for(const m of ML)if(m.part&&!hit.has(m.id))bad.push(`${m.id} 沒有人接到它`);console.log('主線',ML.length+'幕',ML.filter(m=>!m.part).map(m=>m.id).join(' '));
+// 旗標：掛了條件卻沒有人寫下
+const set=new Set(),use=new Map(),scan=(o,w)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(x=>scan(x,w));return}for(const k in o){if(k==='flag')[].concat(o[k]).forEach(x=>set.add(x));else if((k==='if'||k==='not'))[].concat(o[k]).forEach(x=>use.has(x)||use.set(x,w));else scan(o[k],w)}};for(const k in X)scan(X[k],k);
+for(const[k,w]of use)if(!set.has(k)&&!/^(k_[ew]\d\d|c_[ew]|b_nohome|b_nofather)$/.test(k))bad.push(`旗標 ${k}（${w}）沒有地方寫下`);console.log('旗標 寫下',set.size,'用到',use.size);
+const A=Object.assign({},X.ARC_A,X.ARC_B,X.ARC_C,X.ARC_D);console.log('人物線',Object.keys(A).length,Object.entries(A).filter(([,a])=>a.length!==5).map(([k,a])=>k+':'+a.length).join(' '));
+for(const k in A)for(const a of A[k])if(!a.c.some(c=>!c.if&&!c.not))bad.push(`${k} ${a.t} 每個選項都有條件`);
+console.log(bad.length?bad.join('\n'):'沒有死路');
