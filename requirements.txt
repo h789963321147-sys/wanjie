@@ -1,0 +1,14 @@
+# 玩遊戲、跑 build.py 都不用裝這些。需要 Python 3.12 以上。
+
+# 測試：tests/
+playwright==1.63.0
+
+# 重做字型：tools/font.py
+fonttools==4.67.0
+brotli==1.2.1
+opencc-python-reimplemented==0.1.7
+
+# 修頭像的白邊：tools/defringe.py
+pillow>=12
+numpy>=2.3
+scipy>=1.16
